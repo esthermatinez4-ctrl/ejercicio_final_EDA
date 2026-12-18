@@ -1,8 +1,8 @@
 from productos import productos
 from algoritmos import voraz, backtracking
 
-print("POR SI ACASO.")
-print("Tus caprichos, bien calculados.")
+print("AHORA O NUNCA.")
+print("Menos dudas, mejores compras.")
 print("--------------------------------")
 
 presupuesto = int(input("Introduce tu presupuesto en euros: "))
