@@ -1,4 +1,6 @@
 import tkinter as tk
+from productos import productos
+
 
 # Colores de la aplicacion
 
@@ -92,9 +94,6 @@ euro = tk.Label(
 euro.pack(side="left", padx=5)
 
 
-# Mantener la ventana abierta
-
-ventana.mainloop()
 # Titulo de la wishlist
 
 titulo_wishlist = tk.Label(
@@ -111,7 +110,13 @@ titulo_wishlist.pack(anchor="w", padx=50, pady=(15, 10))
 # Contenedor del catalogo
 
 frame_catalogo = tk.Frame(ventana, bg=CREMA)
-frame_catalogo.pack(fill="both", expand=True, padx=50, pady=5)
+
+frame_catalogo.pack(
+    fill="both",
+    expand=True,
+    padx=50,
+    pady=(5, 20)
+)
 
 
 # Barra de desplazamiento
@@ -145,6 +150,8 @@ tabla_id = canvas.create_window(
 )
 
 
+# Actualizar el desplazamiento del catalogo
+
 def actualizar_scroll(event):
     canvas.configure(scrollregion=canvas.bbox("all"))
 
@@ -153,8 +160,15 @@ def ajustar_ancho(event):
     canvas.itemconfig(tabla_id, width=event.width)
 
 
+# Permitir el desplazamiento con la rueda del raton
+
+def mover_rueda(event):
+    canvas.yview_scroll(-int(event.delta / 120), "units")
+
+
 tabla.bind("<Configure>", actualizar_scroll)
 canvas.bind("<Configure>", ajustar_ancho)
+ventana.bind("<MouseWheel>", mover_rueda)
 
 
 # Encabezados de la tabla
@@ -202,12 +216,14 @@ for i, producto in enumerate(productos):
     fila = i + 1
 
     # Alternamos los colores de las filas
+
     if i % 2 == 0:
         color = "white"
     else:
         color = ROSA_CLARO
 
     # Casilla de seleccion
+
     seleccionado = tk.BooleanVar(value=True)
     casillas.append(seleccionado)
 
@@ -219,6 +235,7 @@ for i, producto in enumerate(productos):
     ).grid(row=fila, column=0, sticky="nsew", ipady=7)
 
     # Nombre de la prenda
+
     tk.Label(
         tabla,
         text=producto["nombre"],
@@ -228,6 +245,7 @@ for i, producto in enumerate(productos):
     ).grid(row=fila, column=1, sticky="nsew")
 
     # Marca
+
     tk.Label(
         tabla,
         text=producto["tienda"],
@@ -237,6 +255,7 @@ for i, producto in enumerate(productos):
     ).grid(row=fila, column=2, sticky="nsew")
 
     # Precio original tachado
+
     tk.Label(
         tabla,
         text=str(producto["precio_original"]) + " €",
@@ -246,6 +265,7 @@ for i, producto in enumerate(productos):
     ).grid(row=fila, column=3, sticky="nsew")
 
     # Precio rebajado
+
     tk.Label(
         tabla,
         text=str(producto["precio_rebajado"]) + " €",
@@ -255,6 +275,7 @@ for i, producto in enumerate(productos):
     ).grid(row=fila, column=4, sticky="nsew")
 
     # Calculamos el porcentaje de descuento
+
     original = producto["precio_original"]
     rebajado = producto["precio_rebajado"]
 
@@ -269,11 +290,17 @@ for i, producto in enumerate(productos):
     ).grid(row=fila, column=5, sticky="nsew")
 
     # Preferencia personal
+
     preferencia = tk.StringVar(value=str(producto["preferencia"]))
     preferencias.append(preferencia)
 
     contenedor = tk.Frame(tabla, bg=color)
-    contenedor.grid(row=fila, column=6, sticky="nsew")
+
+    contenedor.grid(
+        row=fila,
+        column=6,
+        sticky="nsew"
+    )
 
     tk.Spinbox(
         contenedor,
@@ -290,3 +317,8 @@ for i, producto in enumerate(productos):
         state="readonly",
         readonlybackground="white"
     ).pack(pady=8)
+
+
+# Mantener la ventana abierta
+
+ventana.mainloop()
