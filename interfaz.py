@@ -27,6 +27,12 @@ def restablecer():
         casillas[i].set(True)
         preferencias[i].set(str(productos[i]["preferencia"]))
 
+# Desmarcar todas las prendas
+
+def desmarcar():
+
+    for casilla in casillas:
+        casilla.set(False)
 
 # Funcion para ejecutar los algoritmos
 
@@ -449,6 +455,24 @@ boton_restablecer = tk.Button(
 
 boton_restablecer.pack(side="right", padx=20)
 
+# Boton para desmarcar todos los productos
+
+boton_desmarcar = tk.Button(
+    frame_presupuesto,
+    text="Desmarcar todo",
+    font=("Segoe UI", 10, "bold"),
+    bg=ROSA,
+    fg=BURDEOS,
+    activebackground=BURDEOS,
+    activeforeground=BLANCO,
+    relief="flat",
+    cursor="hand2",
+    padx=18,
+    pady=6,
+    command=desmarcar
+)
+
+boton_desmarcar.pack(side="right", padx=5)
 
 # Boton para optimizar la compra
 
@@ -480,7 +504,20 @@ titulo_wishlist = tk.Label(
     fg=BURDEOS
 )
 
-titulo_wishlist.pack(anchor="w", padx=50, pady=(12, 10))
+titulo_wishlist.pack(anchor="w", padx=50, pady=(12, 3))
+
+
+# Instrucciones para el usuario
+
+instrucciones = tk.Label(
+    ventana,
+    text="Selecciona tus prendas favoritas y valóralas del 1 al 10 según cuánto te gusten.",
+    font=("Segoe UI", 10, "italic"),
+    bg=CREMA,
+    fg=TEXTO
+)
+
+instrucciones.pack(anchor="w", padx=50, pady=(0, 10))
 
 
 # Contenedor del catalogo
@@ -545,6 +582,19 @@ canvas.bind("<Configure>", ajustar_ancho)
 ventana.bind("<MouseWheel>", mover_rueda)
 
 
+# Funcion para crear las celdas del catalogo
+
+def crear_celda(fila, columna, texto, fondo,
+                color=TEXTO, estilo="normal"):
+
+    tk.Label(
+        tabla,
+        text=texto,
+        font=("Segoe UI", 10, estilo),
+        bg=fondo,
+        fg=color
+    ).grid(row=fila, column=columna, sticky="nsew")
+
 # Encabezados del catalogo
 
 columnas = [
@@ -601,61 +651,28 @@ for i, producto in enumerate(productos):
         activebackground=color
     ).grid(row=fila, column=0, sticky="nsew", ipady=7)
 
-    # Nombre de la prenda
-
-    tk.Label(
-        tabla,
-        text=producto["nombre"],
-        font=("Segoe UI", 10),
-        bg=color,
-        fg=TEXTO
-    ).grid(row=fila, column=1, sticky="nsew")
-
-    # Marca
-
-    tk.Label(
-        tabla,
-        text=producto["tienda"],
-        font=("Segoe UI", 10),
-        bg=color,
-        fg=TEXTO
-    ).grid(row=fila, column=2, sticky="nsew")
-
-    # Precio original
-
-    tk.Label(
-        tabla,
-        text=str(producto["precio_original"]) + " €",
-        font=("Segoe UI", 10, "overstrike"),
-        bg=color,
-        fg="#8E8585"
-    ).grid(row=fila, column=3, sticky="nsew")
-
-    # Precio rebajado
-
-    tk.Label(
-        tabla,
-        text=str(producto["precio_rebajado"]) + " €",
-        font=("Segoe UI", 10, "bold"),
-        bg=color,
-        fg=BURDEOS
-    ).grid(row=fila, column=4, sticky="nsew")
-
-    # Porcentaje de descuento
+    # Datos del producto
 
     original = producto["precio_original"]
     rebajado = producto["precio_rebajado"]
 
     descuento = round((original - rebajado) / original * 100)
 
-    tk.Label(
-        tabla,
-        text="-" + str(descuento) + "%",
-        font=("Segoe UI", 10, "bold"),
-        bg=color,
-        fg=BURDEOS
-    ).grid(row=fila, column=5, sticky="nsew")
+    # Mostramos los datos en cada columna
 
+    crear_celda(fila, 1, producto["nombre"], color)
+
+    crear_celda(fila, 2, producto["tienda"], color)
+
+    crear_celda(fila, 3, str(original) + " €",
+                color, "#8E8585", "overstrike")
+
+    crear_celda(fila, 4, str(rebajado) + " €",
+                color, BURDEOS, "bold")
+
+    crear_celda(fila, 5, "-" + str(descuento) + "%",
+                color, BURDEOS, "bold")
+    
     # Preferencias personales
 
     preferencia = tk.StringVar(value=str(producto["preferencia"]))
@@ -681,7 +698,11 @@ for i, producto in enumerate(productos):
         readonlybackground=BLANCO
     ).pack(pady=8)
 
+# Iniciar la aplicacion
 
-# Mantener la ventana abierta
+def iniciar_aplicacion():
+    ventana.mainloop()
 
-ventana.mainloop()
+
+if __name__ == "__main__":
+    iniciar_aplicacion()

@@ -44,7 +44,7 @@ productos = [
         "preferencia": 8
     },
     {
-        "nombre": "Top basico",
+        "nombre": "Top básico",
         "tienda": "H&M",
         "precio_original": 15,
         "precio_rebajado": 9,
@@ -59,7 +59,7 @@ productos = [
     },
     {
         "nombre": "Vestido de verano",
-        "tienda": "Nicoli",
+        "tienda": "Nícoli",
         "precio_original": 70,
         "precio_rebajado": 49,
         "preferencia": 9
@@ -93,7 +93,7 @@ productos = [
         "preferencia": 9
     },
     {
-        "nombre": "Pantalon de lino",
+        "nombre": "Pantalón de lino",
         "tienda": "Massimo Dutti",
         "precio_original": 70,
         "precio_rebajado": 45,
@@ -114,14 +114,14 @@ productos = [
         "preferencia": 8
     },
     {
-        "nombre": "Pantalon de chandal",
+        "nombre": "Pantalón de chandal",
         "tienda": "Nike",
         "precio_original": 65,
         "precio_rebajado": 45,
         "preferencia": 7
     },
     {
-        "nombre": "Top asimetrico",
+        "nombre": "Top asimétrico",
         "tienda": "Bershka",
         "precio_original": 20,
         "precio_rebajado": 13,
