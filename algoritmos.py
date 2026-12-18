@@ -28,3 +28,51 @@ def voraz(productos, presupuesto):
             satisfaccion_total += producto["preferencia"]
 
     return seleccionados, gasto_total, satisfaccion_total
+# Algoritmo Backtracking con poda
+
+def backtracking(productos, presupuesto):
+
+    mejor_seleccion = []
+    mejor_gasto = 0
+    mejor_satisfaccion = 0
+
+    def explorar(indice, seleccionados, gasto, satisfaccion):
+
+        nonlocal mejor_seleccion, mejor_gasto, mejor_satisfaccion
+
+        # Poda: descartamos las combinaciones que superan el presupuesto
+        if gasto > presupuesto:
+            return
+
+        # Caso base: hemos recorrido todos los productos
+        if indice == len(productos):
+
+            if (satisfaccion > mejor_satisfaccion or
+                (satisfaccion == mejor_satisfaccion and gasto < mejor_gasto)):
+
+                mejor_seleccion = seleccionados.copy()
+                mejor_gasto = gasto
+                mejor_satisfaccion = satisfaccion
+
+            return
+
+        producto = productos[indice]
+
+        # Opcion 1: comprar el producto
+        seleccionados.append(producto)
+
+        explorar(indice + 1,
+                 seleccionados,
+                 gasto + producto["precio_rebajado"],
+                 satisfaccion + producto["preferencia"])
+
+        # Deshacemos la ultima decision
+        seleccionados.pop()
+
+        # Opcion 2: no comprar el producto
+        explorar(indice + 1, seleccionados, gasto, satisfaccion)
+
+    # Comenzamos sin productos seleccionados
+    explorar(0, [], 0, 0)
+
+    return mejor_seleccion, mejor_gasto, mejor_satisfaccion
