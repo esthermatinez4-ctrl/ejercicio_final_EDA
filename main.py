@@ -1,16 +1,24 @@
 from productos import productos
+from algoritmos import voraz
 
-print("CATALOGO DE PRODUCTOS")
-print("---------------------")
+print("POR SI ACASO.")
+print("Tus caprichos, bien calculados.")
+print("--------------------------------")
 
-for producto in productos:
+presupuesto = int(input("Introduce tu presupuesto en euros: "))
 
-    ahorro = producto["precio_original"] - producto["precio_rebajado"]
+seleccionados, gasto, satisfaccion = voraz(productos, presupuesto)
 
-    print("Producto:", producto["nombre"])
-    print("Tienda:", producto["tienda"])
-    print("Precio original:", producto["precio_original"], "€")
-    print("Precio rebajado:", producto["precio_rebajado"], "€")
-    print("Ahorro:", ahorro, "€")
-    print("Preferencia:", producto["preferencia"])
-    print("---------------------")
+print("\nRESULTADO DEL ALGORITMO VORAZ")
+print("--------------------------------")
+
+for producto in seleccionados:
+    print(producto["nombre"], "-", producto["tienda"],
+          "-", producto["precio_rebajado"], "€")
+
+print("--------------------------------")
+print("Presupuesto inicial:", presupuesto, "€")
+print("Dinero gastado:", gasto, "€")
+print("Dinero restante:", presupuesto - gasto, "€")
+print("Satisfaccion total:", satisfaccion)
+print("Productos seleccionados:", len(seleccionados))
