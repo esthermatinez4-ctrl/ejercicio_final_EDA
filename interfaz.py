@@ -16,691 +16,400 @@ TEXTO = "#403336"
 BLANCO = "#FFFFFF"
 
 
-# Funcion para restablecer los valores iniciales
+# Medir el tiempo de ejecucion de un algoritmo
 
-def restablecer():
-
-    entrada_presupuesto.delete(0, tk.END)
-    entrada_presupuesto.insert(0, "200")
-
-    for i in range(len(productos)):
-        casillas[i].set(True)
-        preferencias[i].set(str(productos[i]["preferencia"]))
-
-# Desmarcar todas las prendas
-
-def desmarcar():
-
-    for casilla in casillas:
-        casilla.set(False)
-
-# Funcion para ejecutar los algoritmos
-
-def optimizar():
-
-    # Comprobamos que el presupuesto sea valido
-
-    try:
-        presupuesto = int(entrada_presupuesto.get())
-
-        if presupuesto <= 0:
-            messagebox.showwarning(
-                "Presupuesto incorrecto",
-                "Introduce un presupuesto mayor que cero."
-            )
-            return
-
-    except ValueError:
-        messagebox.showerror(
-            "Error",
-            "Introduce un presupuesto en euros enteros."
-        )
-        return
-
-    # Guardamos las prendas seleccionadas
-
-    elegidos = []
-
-    for i in range(len(productos)):
-
-        if casillas[i].get():
-
-            producto = productos[i].copy()
-
-            producto["preferencia"] = int(preferencias[i].get())
-
-            elegidos.append(producto)
-
-    # Comprobamos que haya productos seleccionados
-
-    if len(elegidos) == 0:
-
-        messagebox.showwarning(
-            "Wishlist vacía",
-            "Selecciona al menos una prenda."
-        )
-        return
-
-    # Ejecutamos el algoritmo voraz
+def medir(algoritmo, prendas, presupuesto):
 
     inicio = time.perf_counter()
 
-    seleccion_v, gasto_v, satisfaccion_v = voraz(
-        elegidos, presupuesto
-    )
+    seleccion, gasto, puntos = algoritmo(prendas, presupuesto)
 
-    fin = time.perf_counter()
+    tiempo = (time.perf_counter() - inicio) * 1000
 
-    tiempo_v = (fin - inicio) * 1000
+    return seleccion, gasto, puntos, tiempo
 
-    # Ejecutamos Backtracking
 
-    inicio = time.perf_counter()
+# Crear las tarjetas de resultados
 
-    seleccion_b, gasto_b, satisfaccion_b = backtracking(
-        elegidos, presupuesto
-    )
+def crear_tarjeta(panel, columna, nombre, resultado, presupuesto):
 
-    fin = time.perf_counter()
+    seleccion, gasto, puntos, tiempo = resultado
 
-    tiempo_b = (fin - inicio) * 1000
+    tarjeta = tk.Frame(panel, bg=BLANCO,
+                       highlightbackground=ROSA, highlightthickness=1)
 
-    # Comprobamos si podemos comprar alguna prenda
+    tarjeta.grid(row=0, column=columna, padx=10, sticky="nsew")
 
-    if len(seleccion_b) == 0:
+    tk.Label(tarjeta, text=nombre, font=("Georgia", 19, "bold italic"),
+             bg=ROSA, fg=BURDEOS).pack(fill="x", ipady=12)
 
-        messagebox.showinfo(
-            "Presupuesto insuficiente",
-            "No puedes comprar ninguna de las prendas seleccionadas."
-        )
-        return
+    # Lista de prendas seleccionadas
 
-    # Creamos la ventana de resultados
+    marco = tk.Frame(tarjeta, bg=BLANCO)
+    marco.pack(fill="both", expand=True, padx=15, pady=12)
 
-    resultados = tk.Toplevel(ventana)
+    lista = tk.Listbox(marco, font=("Segoe UI", 10),
+                       bg=BLANCO, fg=TEXTO, relief="flat",
+                       highlightthickness=0, height=7,
+                       selectbackground=ROSA_CLARO,
+                       selectforeground=BURDEOS)
 
-    resultados.title("Resultados de mi compra")
-    resultados.geometry("950x680")
-    resultados.configure(bg=CREMA)
+    barra = tk.Scrollbar(marco, command=lista.yview)
+    lista.configure(yscrollcommand=barra.set)
 
-    tk.Label(
-        resultados,
-        text="Tu compra ideal.",
-        font=("Georgia", 28, "bold italic"),
-        bg=CREMA,
-        fg=BURDEOS
-    ).pack(pady=(25, 5))
+    barra.pack(side="right", fill="y")
+    lista.pack(side="left", fill="both", expand=True)
 
-    tk.Label(
-        resultados,
-        text="Presupuesto disponible: " + str(presupuesto) + " €",
-        font=("Segoe UI", 13),
-        bg=CREMA,
-        fg=TEXTO
-    ).pack(pady=(0, 15))
+    # Calcular el ahorro
 
-    # Contenedor de las dos tarjetas
+    ahorro = 0
 
-    contenedor = tk.Frame(resultados, bg=CREMA)
+    for prenda in seleccion:
 
-    contenedor.pack(
-        fill="both",
-        expand=True,
-        padx=30,
-        pady=10
-    )
+        precio = prenda["precio_rebajado"]
+        ahorro += prenda["precio_original"] - precio
 
-    contenedor.columnconfigure(0, weight=1, uniform="tarjetas")
-    contenedor.columnconfigure(1, weight=1, uniform="tarjetas")
-    contenedor.rowconfigure(0, weight=1)
+        lista.insert(tk.END,
+                     f"{prenda['nombre']} - {prenda['tienda']} - {precio} €")
 
-    # Tarjeta del algoritmo voraz
+    # Resumen de la compra
 
-    crear_tarjeta(
-        contenedor,
-        0,
-        "Greedy",
-        seleccion_v,
-        gasto_v,
-        satisfaccion_v,
-        presupuesto,
-        tiempo_v
-    )
+    resumen = tk.Frame(tarjeta, bg=ROSA_CLARO)
+    resumen.pack(fill="x", padx=15, pady=(0, 15))
+    resumen.columnconfigure(0, weight=1)
 
-    # Tarjeta de Backtracking
+    datos = [
+        ("Prendas seleccionadas", len(seleccion)),
+        ("Dinero gastado", f"{gasto} €"),
+        ("Dinero restante", f"{presupuesto - gasto} €"),
+        ("Ahorro en rebajas", f"{ahorro} €"),
+        ("Satisfacción total", f"{puntos} puntos"),
+        ("Tiempo de ejecución", f"{tiempo:.5f} ms")
+    ]
 
-    crear_tarjeta(
-        contenedor,
-        1,
-        "Backtracking",
-        seleccion_b,
-        gasto_b,
-        satisfaccion_b,
-        presupuesto,
-        tiempo_b
-    )
+    for fila, (etiqueta, valor) in enumerate(datos):
 
-    # Comparacion de los resultados
+        tk.Label(resumen, text=etiqueta, font=("Segoe UI", 10),
+                 bg=ROSA_CLARO, fg=TEXTO).grid(
+                     row=fila, column=0, sticky="w", padx=12, pady=4)
 
-    diferencia = satisfaccion_b - satisfaccion_v
+        tk.Label(resumen, text=valor, font=("Segoe UI", 10, "bold"),
+                 bg=ROSA_CLARO, fg=BURDEOS).grid(
+                     row=fila, column=1, sticky="e", padx=12)
 
-    if diferencia > 0:
 
-        mensaje = (
-            "Backtracking consigue "
-            + str(diferencia)
-            + " puntos más de satisfacción."
-        )
+# Ventana de resultados
+
+def mostrar_resultados(ventana, presupuesto, greedy, exacto):
+
+    vista = tk.Toplevel(ventana)
+    vista.title("Resultados de mi compra")
+    vista.geometry("950x680")
+    vista.configure(bg=CREMA)
+
+    tk.Label(vista, text="Tu compra ideal.",
+             font=("Georgia", 28, "bold italic"),
+             bg=CREMA, fg=BURDEOS).pack(pady=(25, 5))
+
+    tk.Label(vista, text=f"Presupuesto disponible: {presupuesto} €",
+             font=("Segoe UI", 13),
+             bg=CREMA, fg=TEXTO).pack(pady=(0, 15))
+
+    panel = tk.Frame(vista, bg=CREMA)
+    panel.pack(fill="both", expand=True, padx=30, pady=10)
+
+    panel.rowconfigure(0, weight=1)
+
+    for columna in (0, 1):
+        panel.columnconfigure(columna, weight=1, uniform="tarjetas")
+
+    crear_tarjeta(panel, 0, "Greedy", greedy, presupuesto)
+    crear_tarjeta(panel, 1, "Backtracking", exacto, presupuesto)
+
+    # Comparacion de los algoritmos
+
+    _, gasto_v, puntos_v, _ = greedy
+    _, gasto_b, puntos_b, _ = exacto
+
+    if puntos_b > puntos_v:
+
+        diferencia = puntos_b - puntos_v
+        unidad = "punto" if diferencia == 1 else "puntos"
+
+        mensaje = f"Backtracking consigue {diferencia} {unidad} más de satisfacción."
 
     elif gasto_b < gasto_v:
 
-        mensaje = (
-            "Misma satisfacción, pero Backtracking ahorra "
-            + str(gasto_v - gasto_b)
-            + " €."
-        )
+        mensaje = f"Misma satisfacción, pero Backtracking ahorra {gasto_v - gasto_b} €."
 
     else:
 
         mensaje = "Ambos algoritmos consiguen la misma satisfacción y gasto."
 
-    tk.Label(
-        resultados,
-        text=mensaje,
-        font=("Segoe UI", 11, "bold"),
-        bg=CREMA,
-        fg=BURDEOS
-    ).pack(pady=10)
-
-    # Boton para cerrar los resultados
-
-    tk.Button(
-        resultados,
-        text="Volver a mi wishlist",
-        font=("Segoe UI", 11, "bold"),
-        bg=BURDEOS,
-        fg=BLANCO,
-        activebackground=ROSA,
-        activeforeground=BURDEOS,
-        relief="flat",
-        cursor="hand2",
-        padx=25,
-        pady=10,
-        command=resultados.destroy
-    ).pack(pady=(5, 20))
-
-
-# Funcion para crear las tarjetas de resultados
-
-def crear_tarjeta(contenedor, columna, nombre, seleccion,
-                  gasto, satisfaccion, presupuesto, tiempo):
-
-    tarjeta = tk.Frame(
-        contenedor,
-        bg=BLANCO,
-        highlightbackground=ROSA,
-        highlightthickness=1
-    )
-
-    tarjeta.grid(
-        row=0,
-        column=columna,
-        padx=10,
-        sticky="nsew"
-    )
-
-    # Nombre del algoritmo
-
-    tk.Label(
-        tarjeta,
-        text=nombre,
-        font=("Georgia", 19, "bold italic"),
-        bg=ROSA,
-        fg=BURDEOS
-    ).pack(fill="x", ipady=12)
-
-    # Lista de prendas seleccionadas
-
-    frame_lista = tk.Frame(tarjeta, bg=BLANCO)
-
-    frame_lista.pack(
-        fill="both",
-        expand=True,
-        padx=15,
-        pady=12
-    )
-
-    lista = tk.Listbox(
-        frame_lista,
-        font=("Segoe UI", 10),
-        bg=BLANCO,
-        fg=TEXTO,
-        relief="flat",
-        highlightthickness=0,
-        selectbackground=ROSA_CLARO,
-        selectforeground=BURDEOS,
-        height=7
-    )
-
-    barra_lista = tk.Scrollbar(
-        frame_lista,
-        command=lista.yview
-    )
-
-    lista.configure(yscrollcommand=barra_lista.set)
-
-    barra_lista.pack(side="right", fill="y")
-    lista.pack(side="left", fill="both", expand=True)
+    tk.Label(vista, text=mensaje, font=("Segoe UI", 11, "bold"),
+             bg=CREMA, fg=BURDEOS).pack(pady=10)
 
-    # Calculamos el ahorro total
+    tk.Button(vista, text="Volver a mi wishlist",
+              command=vista.destroy, font=("Segoe UI", 11, "bold"),
+              bg=BURDEOS, fg=BLANCO, activebackground=ROSA,
+              activeforeground=BURDEOS, cursor="hand2",
+              relief="flat", padx=25, pady=10).pack(pady=(5, 20))
 
-    ahorro = 0
 
-    for producto in seleccion:
+# Creacion del catalogo
 
-        ahorro += (
-            producto["precio_original"]
-            - producto["precio_rebajado"]
-        )
+def crear_catalogo(ventana):
 
-        texto = (
-            producto["nombre"]
-            + " - "
-            + producto["tienda"]
-            + " - "
-            + str(producto["precio_rebajado"])
-            + " €"
-        )
+    marco = tk.Frame(ventana, bg=CREMA)
+    marco.pack(fill="both", expand=True, padx=50, pady=5)
 
-        lista.insert(tk.END, texto)
+    # Barra de desplazamiento
 
-    # Resumen de la compra
+    canvas = tk.Canvas(marco, bg=CREMA, highlightthickness=0)
 
-    resumen = tk.Frame(tarjeta, bg=ROSA_CLARO)
+    barra = tk.Scrollbar(marco, command=canvas.yview)
+    canvas.configure(yscrollcommand=barra.set)
 
-    resumen.pack(fill="x", padx=15, pady=(0, 15))
+    barra.pack(side="right", fill="y")
+    canvas.pack(side="left", fill="both", expand=True)
 
-    datos = [
-        ("Prendas seleccionadas", len(seleccion)),
-        ("Dinero gastado", str(gasto) + " €"),
-        ("Dinero restante", str(presupuesto - gasto) + " €"),
-        ("Ahorro en rebajas", str(ahorro) + " €"),
-        ("Satisfacción total", str(satisfaccion) + " puntos"),
-        ("Tiempo de ejecución", str(round(tiempo, 5)) + " ms")
-    ]
+    tabla = tk.Frame(canvas, bg=CREMA)
 
-    for etiqueta, valor in datos:
+    tabla_id = canvas.create_window((0, 0), window=tabla, anchor="nw")
 
-        fila = tk.Frame(resumen, bg=ROSA_CLARO)
+    def actualizar_scroll(event):
+        canvas.configure(scrollregion=canvas.bbox("all"))
 
-        fila.pack(fill="x", padx=12, pady=4)
+    def ajustar_ancho(event):
+        canvas.itemconfigure(tabla_id, width=event.width)
 
-        tk.Label(
-            fila,
-            text=etiqueta,
-            font=("Segoe UI", 10),
-            bg=ROSA_CLARO,
-            fg=TEXTO
-        ).pack(side="left")
+    def mover_rueda(event):
+        canvas.yview_scroll(-int(event.delta / 120), "units")
 
-        tk.Label(
-            fila,
-            text=valor,
-            font=("Segoe UI", 10, "bold"),
-            bg=ROSA_CLARO,
-            fg=BURDEOS
-        ).pack(side="right")
+    tabla.bind("<Configure>", actualizar_scroll)
+    canvas.bind("<Configure>", ajustar_ancho)
+    ventana.bind("<MouseWheel>", mover_rueda)
 
+    # Funcion para crear las celdas
 
-# Creacion de la ventana principal
+    def celda(fila, columna, texto, fondo, color=TEXTO, estilo="normal"):
 
-ventana = tk.Tk()
+        etiqueta = tk.Label(tabla, text=texto, bg=fondo, fg=color,
+                            font=("Segoe UI", 10, estilo))
 
-ventana.title("ahora o nunca.")
-ventana.geometry("1000x750")
-ventana.configure(bg=CREMA)
+        etiqueta.grid(row=fila, column=columna, sticky="nsew",
+                      ipady=10 if fila == 0 else 0)
 
+    # Encabezados
 
-# Titulo de la aplicacion
+    columnas = ["♡", "Prenda", "Marca", "Antes", "Ahora",
+                "Descuento", "Preferencia"]
 
-titulo = tk.Label(
-    ventana,
-    text="ahora o nunca.",
-    font=("Georgia", 36, "bold italic"),
-    bg=CREMA,
-    fg=BURDEOS
-)
+    for i, nombre in enumerate(columnas):
 
-titulo.pack(pady=(25, 5))
+        tabla.columnconfigure(i, weight=1)
+        celda(0, i, nombre, ROSA, BURDEOS, "bold")
 
+    # Productos del catalogo
 
-# Subtitulo
+    filas = []
 
-subtitulo = tk.Label(
-    ventana,
-    text="Menos dudas, mejores compras.",
-    font=("Georgia", 13, "italic"),
-    bg=CREMA,
-    fg=TEXTO
-)
+    for fila, producto in enumerate(productos, start=1):
 
-subtitulo.pack(pady=(0, 20))
+        fondo = BLANCO if fila % 2 == 1 else ROSA_CLARO
 
+        marcado = tk.BooleanVar(value=True)
+        nota = tk.IntVar(value=producto["preferencia"])
 
-# Contenedor del presupuesto
+        filas.append((producto, marcado, nota))
 
-frame_presupuesto = tk.Frame(ventana, bg=ROSA_CLARO)
+        casilla = tk.Checkbutton(tabla, variable=marcado,
+                                 bg=fondo, activebackground=fondo)
 
-frame_presupuesto.pack(fill="x", padx=50, pady=10)
+        casilla.grid(row=fila, column=0, sticky="nsew", ipady=7)
 
+        original = producto["precio_original"]
+        precio = producto["precio_rebajado"]
 
-# Texto del presupuesto
+        descuento = round((original - precio) / original * 100)
 
-etiqueta_presupuesto = tk.Label(
-    frame_presupuesto,
-    text="Mi presupuesto",
-    font=("Segoe UI", 13, "bold"),
-    bg=ROSA_CLARO,
-    fg=BURDEOS
-)
+        celda(fila, 1, producto["nombre"], fondo)
+        celda(fila, 2, producto["tienda"], fondo)
+        celda(fila, 3, f"{original} €", fondo, "#8E8585", "overstrike")
+        celda(fila, 4, f"{precio} €", fondo, BURDEOS, "bold")
+        celda(fila, 5, f"-{descuento}%", fondo, BURDEOS, "bold")
 
-etiqueta_presupuesto.pack(side="left", padx=25, pady=15)
+        # Preferencia personal
 
+        caja = tk.Frame(tabla, bg=fondo)
+        caja.grid(row=fila, column=6, sticky="nsew")
 
-# Campo para introducir el presupuesto
+        tk.Spinbox(caja, from_=1, to=10, width=4,
+                   textvariable=nota, state="readonly",
+                   font=("Segoe UI", 10), justify="center",
+                   fg=BURDEOS, relief="flat",
+                   buttonbackground=ROSA,
+                   readonlybackground=BLANCO).pack(pady=8)
 
-entrada_presupuesto = tk.Entry(
-    frame_presupuesto,
-    font=("Segoe UI", 13),
-    width=10,
-    justify="center",
-    bg=BLANCO,
-    fg=TEXTO,
-    relief="flat"
-)
+    return filas
 
-entrada_presupuesto.pack(side="left", padx=5, ipady=5)
-entrada_presupuesto.insert(0, "200")
 
-
-# Simbolo del euro
-
-euro = tk.Label(
-    frame_presupuesto,
-    text="€",
-    font=("Segoe UI", 13),
-    bg=ROSA_CLARO,
-    fg=BURDEOS
-)
-
-euro.pack(side="left", padx=5)
-
-
-# Boton para restablecer los valores
-
-boton_restablecer = tk.Button(
-    frame_presupuesto,
-    text="Restablecer",
-    font=("Segoe UI", 10, "bold"),
-    bg=ROSA,
-    fg=BURDEOS,
-    activebackground=BURDEOS,
-    activeforeground=BLANCO,
-    relief="flat",
-    cursor="hand2",
-    padx=18,
-    pady=6,
-    command=restablecer
-)
-
-boton_restablecer.pack(side="right", padx=20)
-
-# Boton para desmarcar todos los productos
-
-boton_desmarcar = tk.Button(
-    frame_presupuesto,
-    text="Desmarcar todo",
-    font=("Segoe UI", 10, "bold"),
-    bg=ROSA,
-    fg=BURDEOS,
-    activebackground=BURDEOS,
-    activeforeground=BLANCO,
-    relief="flat",
-    cursor="hand2",
-    padx=18,
-    pady=6,
-    command=desmarcar
-)
-
-boton_desmarcar.pack(side="right", padx=5)
-
-# Boton para optimizar la compra
-
-boton_optimizar = tk.Button(
-    ventana,
-    text="Optimizar mi compra",
-    font=("Segoe UI", 13, "bold"),
-    bg=BURDEOS,
-    fg=BLANCO,
-    activebackground=ROSA,
-    activeforeground=BURDEOS,
-    relief="flat",
-    cursor="hand2",
-    padx=40,
-    pady=12,
-    command=optimizar
-)
-
-boton_optimizar.pack(side="bottom", pady=20)
-
-
-# Titulo de la wishlist
-
-titulo_wishlist = tk.Label(
-    ventana,
-    text="Mi wishlist",
-    font=("Georgia", 19, "bold italic"),
-    bg=CREMA,
-    fg=BURDEOS
-)
-
-titulo_wishlist.pack(anchor="w", padx=50, pady=(12, 3))
-
-
-# Instrucciones para el usuario
-
-instrucciones = tk.Label(
-    ventana,
-    text="Selecciona tus prendas favoritas y valóralas del 1 al 10 según cuánto te gusten.",
-    font=("Segoe UI", 10, "italic"),
-    bg=CREMA,
-    fg=TEXTO
-)
-
-instrucciones.pack(anchor="w", padx=50, pady=(0, 10))
-
-
-# Contenedor del catalogo
-
-frame_catalogo = tk.Frame(ventana, bg=CREMA)
-
-frame_catalogo.pack(
-    fill="both",
-    expand=True,
-    padx=50,
-    pady=5
-)
-
-
-# Barra de desplazamiento
-
-canvas = tk.Canvas(
-    frame_catalogo,
-    bg=CREMA,
-    highlightthickness=0
-)
-
-barra = tk.Scrollbar(
-    frame_catalogo,
-    orient="vertical",
-    command=canvas.yview
-)
-
-canvas.configure(yscrollcommand=barra.set)
-
-barra.pack(side="right", fill="y")
-canvas.pack(side="left", fill="both", expand=True)
-
-
-# Tabla de productos
-
-tabla = tk.Frame(canvas, bg=CREMA)
-
-tabla_id = canvas.create_window(
-    (0, 0),
-    window=tabla,
-    anchor="nw"
-)
-
-
-# Funciones para el desplazamiento
-
-def actualizar_scroll(event):
-    canvas.configure(scrollregion=canvas.bbox("all"))
-
-
-def ajustar_ancho(event):
-    canvas.itemconfig(tabla_id, width=event.width)
-
-
-def mover_rueda(event):
-    canvas.yview_scroll(-int(event.delta / 120), "units")
-
-
-tabla.bind("<Configure>", actualizar_scroll)
-canvas.bind("<Configure>", ajustar_ancho)
-ventana.bind("<MouseWheel>", mover_rueda)
-
-
-# Funcion para crear las celdas del catalogo
-
-def crear_celda(fila, columna, texto, fondo,
-                color=TEXTO, estilo="normal"):
-
-    tk.Label(
-        tabla,
-        text=texto,
-        font=("Segoe UI", 10, estilo),
-        bg=fondo,
-        fg=color
-    ).grid(row=fila, column=columna, sticky="nsew")
-
-# Encabezados del catalogo
-
-columnas = [
-    "♡",
-    "Prenda",
-    "Marca",
-    "Antes",
-    "Ahora",
-    "Descuento",
-    "Preferencia"
-]
-
-for i in range(len(columnas)):
-
-    tabla.columnconfigure(i, weight=1)
-
-    tk.Label(
-        tabla,
-        text=columnas[i],
-        font=("Segoe UI", 10, "bold"),
-        bg=ROSA,
-        fg=BURDEOS
-    ).grid(row=0, column=i, sticky="nsew", ipady=10)
-
-
-# Listas para guardar las elecciones del usuario
-
-casillas = []
-preferencias = []
-
-
-# Creamos una fila para cada producto
-
-for i, producto in enumerate(productos):
-
-    fila = i + 1
-
-    # Alternamos los colores
-
-    if i % 2 == 0:
-        color = BLANCO
-    else:
-        color = ROSA_CLARO
-
-    # Casilla de seleccion
-
-    seleccionado = tk.BooleanVar(value=True)
-    casillas.append(seleccionado)
-
-    tk.Checkbutton(
-        tabla,
-        variable=seleccionado,
-        bg=color,
-        activebackground=color
-    ).grid(row=fila, column=0, sticky="nsew", ipady=7)
-
-    # Datos del producto
-
-    original = producto["precio_original"]
-    rebajado = producto["precio_rebajado"]
-
-    descuento = round((original - rebajado) / original * 100)
-
-    # Mostramos los datos en cada columna
-
-    crear_celda(fila, 1, producto["nombre"], color)
-
-    crear_celda(fila, 2, producto["tienda"], color)
-
-    crear_celda(fila, 3, str(original) + " €",
-                color, "#8E8585", "overstrike")
-
-    crear_celda(fila, 4, str(rebajado) + " €",
-                color, BURDEOS, "bold")
-
-    crear_celda(fila, 5, "-" + str(descuento) + "%",
-                color, BURDEOS, "bold")
-    
-    # Preferencias personales
-
-    preferencia = tk.StringVar(value=str(producto["preferencia"]))
-    preferencias.append(preferencia)
-
-    contenedor = tk.Frame(tabla, bg=color)
-
-    contenedor.grid(row=fila, column=6, sticky="nsew")
-
-    tk.Spinbox(
-        contenedor,
-        from_=1,
-        to=10,
-        width=4,
-        textvariable=preferencia,
-        font=("Segoe UI", 10),
-        justify="center",
-        fg=BURDEOS,
-        bg=BLANCO,
-        buttonbackground=ROSA,
-        relief="flat",
-        state="readonly",
-        readonlybackground=BLANCO
-    ).pack(pady=8)
-
-# Iniciar la aplicacion
+# Ventana principal
 
 def iniciar_aplicacion():
+
+    ventana = tk.Tk()
+    ventana.title("ahora o nunca.")
+    ventana.geometry("1000x750")
+    ventana.configure(bg=CREMA)
+
+    entrada = tk.StringVar(value="200")
+
+    # Restablecer los valores iniciales
+
+    def restablecer():
+
+        entrada.set("200")
+
+        for producto, marcado, nota in filas:
+
+            marcado.set(True)
+            nota.set(producto["preferencia"])
+
+    # Desmarcar todas las prendas
+
+    def desmarcar():
+
+        for producto, marcado, nota in filas:
+            marcado.set(False)
+
+    # Optimizar la compra
+
+    def optimizar():
+
+        try:
+            presupuesto = int(entrada.get())
+
+        except ValueError:
+
+            messagebox.showerror(
+                "Error",
+                "Introduce un presupuesto en euros enteros."
+            )
+            return
+
+        if presupuesto <= 0:
+
+            messagebox.showwarning(
+                "Presupuesto incorrecto",
+                "Introduce un importe mayor que cero."
+            )
+            return
+
+        elegidos = []
+
+        for producto, marcado, nota in filas:
+
+            if marcado.get():
+
+                copia = producto.copy()
+                copia["preferencia"] = nota.get()
+
+                elegidos.append(copia)
+
+        if not elegidos:
+
+            messagebox.showwarning(
+                "Wishlist vacía",
+                "Selecciona al menos una prenda."
+            )
+            return
+
+        if all(p["precio_rebajado"] > presupuesto for p in elegidos):
+
+            messagebox.showinfo(
+                "Presupuesto insuficiente",
+                "Ninguna prenda cabe en el presupuesto."
+            )
+            return
+
+        # Ejecutamos los dos algoritmos
+
+        greedy = medir(voraz, elegidos, presupuesto)
+        exacto = medir(backtracking, elegidos, presupuesto)
+
+        mostrar_resultados(ventana, presupuesto, greedy, exacto)
+
+    # Titulo y subtitulo
+
+    tk.Label(ventana, text="ahora o nunca.",
+             font=("Georgia", 36, "bold italic"),
+             bg=CREMA, fg=BURDEOS).pack(pady=(25, 5))
+
+    tk.Label(ventana, text="Menos dudas, mejores compras.",
+             font=("Georgia", 13, "italic"),
+             bg=CREMA, fg=TEXTO).pack(pady=(0, 20))
+
+    # Presupuesto
+
+    panel = tk.Frame(ventana, bg=ROSA_CLARO)
+    panel.pack(fill="x", padx=50, pady=10)
+
+    tk.Label(panel, text="Mi presupuesto",
+             font=("Segoe UI", 13, "bold"),
+             bg=ROSA_CLARO, fg=BURDEOS).pack(
+                 side="left", padx=25, pady=15)
+
+    tk.Entry(panel, textvariable=entrada,
+             font=("Segoe UI", 13), width=10,
+             justify="center", relief="flat",
+             fg=TEXTO).pack(side="left", padx=5, ipady=5)
+
+    tk.Label(panel, text="€", font=("Segoe UI", 13),
+             bg=ROSA_CLARO, fg=BURDEOS).pack(side="left", padx=5)
+
+    # Botones de la barra superior
+
+    botones = [
+        ("Restablecer", restablecer),
+        ("Desmarcar todo", desmarcar)
+    ]
+
+    for texto, accion in botones:
+
+        tk.Button(panel, text=texto, command=accion,
+                  font=("Segoe UI", 10, "bold"),
+                  bg=ROSA, fg=BURDEOS,
+                  activebackground=BURDEOS,
+                  activeforeground=BLANCO,
+                  relief="flat", cursor="hand2",
+                  padx=18, pady=6).pack(side="right", padx=12)
+
+    # Boton para optimizar la compra
+
+    tk.Button(ventana, text="Optimizar mi compra",
+              command=optimizar, font=("Segoe UI", 13, "bold"),
+              bg=BURDEOS, fg=BLANCO,
+              activebackground=ROSA, activeforeground=BURDEOS,
+              relief="flat", cursor="hand2",
+              padx=40, pady=12).pack(side="bottom", pady=20)
+
+    # Wishlist
+
+    tk.Label(ventana, text="Mi wishlist",
+             font=("Georgia", 19, "bold italic"),
+             bg=CREMA, fg=BURDEOS).pack(
+                 anchor="w", padx=50, pady=(12, 3))
+
+    ayuda = "Selecciona tus prendas favoritas y valóralas del 1 al 10 según cuánto te gusten."
+
+    tk.Label(ventana, text=ayuda,
+             font=("Segoe UI", 10, "italic"),
+             bg=CREMA, fg=TEXTO).pack(
+                 anchor="w", padx=50, pady=(0, 10))
+
+    filas = crear_catalogo(ventana)
+
     ventana.mainloop()
 
 

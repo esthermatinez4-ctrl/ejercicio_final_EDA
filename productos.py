@@ -114,7 +114,7 @@ productos = [
         "preferencia": 8
     },
     {
-        "nombre": "Pantalón de chandal",
+        "nombre": "Pantalón de chándal",
         "tienda": "Nike",
         "precio_original": 65,
         "precio_rebajado": 45,
